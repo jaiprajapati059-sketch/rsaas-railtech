@@ -290,6 +290,12 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.engine-badge.demo {
+  border-color: var(--amber-border);
+  background: var(--amber-dim);
+  color: var(--amber);
+}
+
 .engine-badge.offline {
   border-color: rgba(224, 62, 54, 0.6);
   background: var(--danger-dim);

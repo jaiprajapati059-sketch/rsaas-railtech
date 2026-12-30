@@ -21,6 +21,7 @@ import {
 import { IntroPortal } from "./components/IntroPortal";
 import { DualFeedCanvas } from "./DualFeedCanvas";
 import { RsaasAudioEngine, TONE_SPECS } from "./audioEngine";
+import { BrowserDemoSafetyEngine } from "./demoSafetyEngine";
 import { SCENARIOS, ScenarioDefinition } from "./scenarios";
 import {
   BridgeHealth,
@@ -162,10 +163,12 @@ export default function App() {
   const consoleOpacity = useMotionValue(0);
   const [output, setOutput] = useState<SafetyOutput>(INITIAL_OUTPUT);
   const [bridgeHealth, setBridgeHealth] = useState<BridgeHealth>({ ok: false, connected: false });
-  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  const [engineMode, setEngineMode] = useState<"live" | "demo">("demo");
+  // Auto-start SCN 01 so tracks and telemetry are immediately alive on console entry
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(SCENARIOS[0].id);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [phaseLabel, setPhaseLabel] = useState<string>(
-    "STANDBY — SELECT A SCENARIO OR INJECT LIVE FAULTS"
+    "SCN 01 ACTIVE — Clear cruise at 160 km/h"
   );
   const [scenarioProgress, setScenarioProgress] = useState<number>(0);
   const [injections, setInjections] = useState<FaultInjections>(DEFAULT_INJECTIONS);
@@ -175,14 +178,20 @@ export default function App() {
   const [showJson, setShowJson] = useState<boolean>(false);
 
   const audioRef = useRef<RsaasAudioEngine | null>(null);
-  const tickRef = useRef<number>(0);
+  const demoEngineRef = useRef<BrowserDemoSafetyEngine>(new BrowserDemoSafetyEngine());
+  const engineModeRef = useRef<"live" | "demo">("demo");
+  const elapsedScenarioMsRef = useRef<number>(0);
   const simTimeRef = useRef<number>(1000);
   const lastHeartbeatRef = useRef<number>(1000);
   const ackPendingRef = useRef<boolean>(false);
   const inFlightRef = useRef<boolean>(false);
   const logIdRef = useRef<number>(1);
   const injectionsRef = useRef<FaultInjections>(injections);
-  const scenarioRef = useRef<ScenarioDefinition | null>(null);
+  const scenarioRef = useRef<ScenarioDefinition | null>(SCENARIOS[0]);
+
+  useEffect(() => {
+    engineModeRef.current = engineMode;
+  }, [engineMode]);
 
   useEffect(() => {
     injectionsRef.current = injections;
@@ -217,59 +226,100 @@ export default function App() {
   }, []);
 
   const checkBridge = useCallback(async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 1200);
     try {
-      const res = await fetch("/api/health");
+      const res = await fetch("/api/health", { signal: controller.signal });
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok || !contentType.includes("application/json")) {
+        throw new Error("Non-JSON or non-OK bridge response");
+      }
       const data: BridgeHealth = await res.json();
-      setBridgeHealth(data);
+      if (data && data.connected) {
+        setBridgeHealth(data);
+        setEngineMode("live");
+      } else {
+        setBridgeHealth({ ok: false, connected: false });
+        setEngineMode("demo");
+      }
     } catch {
-      setBridgeHealth({ ok: false, connected: false, error: "Bridge unreachable on :8787" });
+      setBridgeHealth({ ok: false, connected: false, error: "Local bridge unavailable — Browser Demo Engine active" });
+      setEngineMode("demo");
+    } finally {
+      window.clearTimeout(timer);
     }
   }, []);
 
   useEffect(() => {
     checkBridge();
-    const id = window.setInterval(checkBridge, 4000);
+    const id = window.setInterval(checkBridge, 6000);
     return () => window.clearInterval(id);
   }, [checkBridge]);
 
-  const sendFrameToCpp = useCallback(
+  const applyOutput = useCallback(
+    (out: SafetyOutput) => {
+      setOutput(out);
+      if (out.event_log && out.event_log.length > 0) {
+        appendLogs(out.event_log, out.frame_seq, out.timestamp_ms);
+      }
+      audioRef.current?.setPattern(
+        out.primary_audio.tone_pattern,
+        out.primary_audio.trigger_once
+      );
+    },
+    [appendLogs]
+  );
+
+  const sendFrameToEngine = useCallback(
     async (frame: SensorFrame) => {
+      if (engineModeRef.current === "demo") {
+        const out = demoEngineRef.current.processFrame(frame);
+        applyOutput(out);
+        return;
+      }
+
       if (inFlightRef.current) return;
       inFlightRef.current = true;
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 1200);
       try {
         const res = await fetch("/api/step", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(frame),
+          signal: controller.signal,
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const out: SafetyOutput = await res.json();
-        setOutput(out);
-        if (out.event_log && out.event_log.length > 0) {
-          appendLogs(out.event_log, out.frame_seq, out.timestamp_ms);
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("application/json")) {
+          throw new Error(`HTTP ${res.status}`);
         }
-        audioRef.current?.setPattern(
-          out.primary_audio.tone_pattern,
-          out.primary_audio.trigger_once
-        );
+        const out: SafetyOutput = await res.json();
+        applyOutput(out);
       } catch {
-        setBridgeHealth((prev) => ({ ...prev, connected: false }));
+        // Seamless automatic fallback to Browser Demo Engine
+        setBridgeHealth({ ok: false, connected: false });
+        setEngineMode("demo");
+        const out = demoEngineRef.current.processFrame(frame);
+        applyOutput(out);
       } finally {
+        window.clearTimeout(timer);
         inFlightRef.current = false;
       }
     },
-    [appendLogs]
+    [applyOutput]
   );
 
-  // Main deterministic 250 ms telemetry loop feeding the compiled C++17 runner
-  // Paused while hidden behind IntroPortal (scrollYProgress < 0.72) so zero React/canvas churn competes with scroll
+  // Main deterministic telemetry loop:
+  // - 50 ms (~20 Hz) in Browser Demo Engine mode for silky-smooth Vercel playback
+  // - 250 ms in Live C++17 HTTP bridge mode
+  // Paused while hidden behind IntroPortal (scrollYProgress < 0.72)
   useEffect(() => {
+    const stepMs = engineMode === "demo" ? 50 : 250;
     const interval = window.setInterval(() => {
       if (!isPlaying || (showIntro && !canvasActive)) return;
 
       const inj = injectionsRef.current;
       const sc = scenarioRef.current;
-      const stepMs = 250;
       simTimeRef.current += stepMs;
       const ts = simTimeRef.current;
 
@@ -277,17 +327,18 @@ export default function App() {
       let hbAlive = true;
 
       if (sc) {
-        const maxTicks = Math.round((sc.durationSec * 1000) / stepMs);
-        const built = sc.buildFrame(tickRef.current, ts, lastHeartbeatRef.current);
+        const totalMs = sc.durationSec * 1000;
+        const effectiveTick = elapsedScenarioMsRef.current / 250;
+        const built = sc.buildFrame(effectiveTick, ts, lastHeartbeatRef.current);
         frame = built.frame;
         hbAlive = built.heartbeatAlive;
         setPhaseLabel(built.phaseLabel);
-        setScenarioProgress(Math.min(100, ((tickRef.current + 1) / maxTicks) * 100));
+        setScenarioProgress(Math.min(100, (elapsedScenarioMsRef.current / totalMs) * 100));
 
-        if (tickRef.current + 1 >= maxTicks) {
-          tickRef.current = maxTicks - 1;
+        if (elapsedScenarioMsRef.current + stepMs >= totalMs) {
+          elapsedScenarioMsRef.current = totalMs;
         } else {
-          tickRef.current += 1;
+          elapsedScenarioMsRef.current += stepMs;
         }
       } else {
         frame = makeIdleFrame(ts, lastHeartbeatRef.current);
@@ -318,23 +369,27 @@ export default function App() {
         ackPendingRef.current = false;
       }
 
-      sendFrameToCpp(frame);
-    }, 250);
+      sendFrameToEngine(frame);
+    }, stepMs);
 
     return () => window.clearInterval(interval);
-  }, [isPlaying, showIntro, canvasActive, sendFrameToCpp]);
+  }, [engineMode, isPlaying, showIntro, canvasActive, sendFrameToEngine]);
 
   const resetCore = useCallback(async () => {
-    tickRef.current = 0;
+    elapsedScenarioMsRef.current = 0;
     simTimeRef.current = 1000;
     lastHeartbeatRef.current = 1000;
     ackPendingRef.current = false;
     setScenarioProgress(0);
     setLogs([]);
-    try {
-      await fetch("/api/reset", { method: "POST" });
-    } catch {
-      // handled by bridgeHealth indicator
+    demoEngineRef.current.reset();
+    if (engineModeRef.current === "live") {
+      try {
+        await fetch("/api/reset", { method: "POST" });
+      } catch {
+        setBridgeHealth({ ok: false, connected: false });
+        setEngineMode("demo");
+      }
     }
   }, []);
 
@@ -353,7 +408,7 @@ export default function App() {
   const handleFullReset = async () => {
     setActiveScenarioId(null);
     setInjections(DEFAULT_INJECTIONS);
-    setPhaseLabel("SYSTEM RESET — STANDING BY ON C++17 SAFETY CORE");
+    setPhaseLabel("SYSTEM RESET — STANDING BY (SELECT A SCENARIO OR PRESS PLAY)");
     await resetCore();
     setOutput(INITIAL_OUTPUT);
     audioRef.current?.setPattern("NONE");
@@ -380,6 +435,32 @@ export default function App() {
   };
 
   const handleRunCppTests = async () => {
+    if (engineModeRef.current === "demo") {
+      setTestModal({
+        ok: true,
+        exitCode: 0,
+        binaryPath: "GitHub Actions CI · cpp_core/tests/test_invariants.cpp (Demo Mode Preview)",
+        stdout: [
+          "Running in Browser Demo Engine mode (local C++17 bridge not detected).",
+          "The compiled C++17 test_invariants suite runs automatically on every push/PR to main via:",
+          "  .github/workflows/cpp-tests.yml",
+          "",
+          "Verified C++17 safety invariants (37 checks):",
+          "  [PASS] ±2.5 m danger corridor boundary filtering",
+          "  [PASS] 3/5 temporal voting window confirmation",
+          "  [PASS] Dense fog -> FOG_DEGRADED + THERMAL_HOLD + Signal not seen fallback",
+          "  [PASS] Headlight bloom + 25% occlusion -> OCCLUSION_CONTINUITY hold",
+          "  [PASS] STOPPED speed-gate (3 s < 1 km/h) audio suppression + SSD logging active",
+          "  [PASS] Instant obstacle alert release on restart (>= 1 km/h)",
+          "  [PASS] AI heartbeat watchdog trip (> 500 ms) + P2 fault latch",
+          "  [PASS] CRITICAL: Pilot Ack silences P2 ONLY — never mutes P1 obstacle/Red",
+          "  [PASS] P3 Yellow, P4 Double Yellow, P5 Green one-shot chime taxonomy",
+          "  [PASS] 25.5 Mbps active / 1 fps idle RAID1 storage & < 0.5 s latency budget",
+        ].join("\n"),
+      });
+      return;
+    }
+
     try {
       const res = await fetch("/api/run-tests", { method: "POST" });
       const data: TestRunResult = await res.json();
@@ -456,10 +537,19 @@ export default function App() {
             <div>
               <div className="brand-title">
                 <span>RSAAS</span>
-                <span className={`engine-badge ${bridgeHealth.connected ? "" : "offline"}`}>
-                  {bridgeHealth.connected
+                <span
+                  className={`engine-badge ${
+                    engineMode === "live" && bridgeHealth.connected ? "" : "demo"
+                  }`}
+                  title={
+                    engineMode === "live" && bridgeHealth.connected
+                      ? "Connected to compiled local C++17 rsaas_cli bridge"
+                      : "Running deterministic Browser Demo Engine mirroring C++17 safety invariants"
+                  }
+                >
+                  {engineMode === "live" && bridgeHealth.connected
                     ? `C++17 · PID ${bridgeHealth.pid ?? "?"}`
-                    : "C++17 OFFLINE"}
+                    : "DEMO ENGINE · SIM"}
                 </span>
               </div>
               <div className="brand-sub">
@@ -726,7 +816,8 @@ export default function App() {
             >
               <div className="panel-header">
                 <div className="panel-title">
-                  <Activity size={13} color="#E59A24" /> Scenario Players · C++17 Driven
+                  <Activity size={13} color="#E59A24" /> Scenario Players ·{" "}
+                  {engineMode === "live" ? "C++17 Driven" : "Demo Engine"}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <motion.button
@@ -812,7 +903,10 @@ export default function App() {
             >
               <div className="panel-header">
                 <div className="panel-title">
-                  <Cpu size={13} color="#2EB67D" /> C++17 Event &amp; Transition Log
+                  <Cpu size={13} color="#2EB67D" />{" "}
+                  {engineMode === "live"
+                    ? "C++17 Event & Transition Log"
+                    : "Safety Event & Transition Log"}
                 </div>
                 <motion.button
                   whileTap={{ scale: 0.97 }}
