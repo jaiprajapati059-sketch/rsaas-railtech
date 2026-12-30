@@ -28,6 +28,17 @@ git rebase --abort 2>$null
 
 </div>
 
+
+
+### Dual-Sensor Corridor View (CAM-A Optical + CAM-B LWIR Thermal)
+> Paste your drag-and-dropped GitHub image link here:
+![RSAAS Dual-Sensor Optical and LWIR Thermal Console](<img width="1422" height="566" alt="image" src="https://github.com/user-attachments/assets/57ade2a3-66e8-47f2-b101-df79571694dc" />
+)
+
+### Scenario Players & Demo Engine
+> Paste your drag-and-dropped GitHub image link here:
+![RSAAS Scenario Players Strip](<img width="1402" height="280" alt="image" src="https://github.com/user-attachments/assets/1ff5b4a7-ddc8-449c-af11-f68c042ab90d" />
+)
 ---
 
 ## Executive Overview
@@ -139,3 +150,8 @@ rsaas-railtech/
 │   │   └── index.css              # Carbon/amber industrial design tokens
 │   └── vercel.json                # SPA rewrite configuration
 └── README.md
+
+## Author
+
+**Jai Ketan Prajapati** — B.Tech Computer Engineering (SVKM's Shri Bhagubhai Mafatlal Polytechnic and College of Engineering, Class of 2028)  
+[GitHub](https://github.com/jaiprajapati059-sketch) · [LinkedIn](https://www.linkedin.com/in/jai-prajapati-1a061132a) · [Portfolio](https://jaiportfolio-one.vercel.app/)
