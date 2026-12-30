@@ -1,98 +1,83 @@
-# RSAAS RailTech — Railway Safety Audio Alert System
+<div align="center">
 
-A locally runnable hackathon demo repository for the **RSAAS (Railway Safety Audio Alert System)** RailTech challenge.
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" width="320" height="96">
+  <rect width="320" height="96" rx="6" fill="#0B0C0E" stroke="#23262B" stroke-width="1.5" />
+  <g transform="translate(20, 18)">
+    <rect x="0" y="0" width="60" height="60" rx="4" fill="#131518" stroke="#E59A24" stroke-width="2" />
+    <circle cx="21" cy="30" r="8" fill="none" stroke="#ECEEF1" stroke-width="2.5" />
+    <circle cx="39" cy="30" r="8" fill="none" stroke="#E59A24" stroke-width="2.5" />
+    <line x1="29" y1="30" x2="31" y2="30" stroke="#ECEEF1" stroke-width="2" />
+  </g>
+  <text x="98" y="55" fill="#ECEEF1" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="4">RSAAS</text>
+  <text x="100" y="75" fill="#8B929B" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="2">RAIL SAFETY ADVISORY</text>
+</svg>
 
-RSAAS is a **non-vital, driver-advisory locomotive front-camera system** (Optical RGB + LWIR Thermal) powered by a **deterministic C++17 safety wrapper** as the **single source of truth**, bridged via a lightweight zero-dependency Node.js HTTP/JSON-lines server to a dark-mode **React + Vite + TypeScript** operator console.
+# RSAAS · RailTech
+**Non-Vital Railway Safety Audio Alert System**  
+Optical RGB + LWIR Thermal perception wrapper with a deterministic **C++17 safety core**, **ETCS/Alstom-inspired cab console**, and **zero-backend live simulation fallback**.
 
-> **Architecture invariant:** Zero safety state machines live in JavaScript. Every health transition, 3/5 temporal vote, ±2.5 m corridor check, FogPASS Red-equivalent fallback, STOPPED dwell gate, watchdog trip, fault latch, acknowledge isolation rule, and priority audio decision is computed inside the compiled C++17 `rsaas_cli` binary.
+[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-VERCEL-E59A24?style=for-the-badge&logo=vercel&logoColor=0B0C0E)](https://rsaas-railtech.vercel.app)
+[![C++17 CI](https://github.com/jaiprajapati059-sketch/rsaas-railtech/actions/workflows/cpp-tests.yml/badge.svg?style=for-the-badge)](https://github.com/jaiprajapati059-sketch/rsaas-railtech/actions)
+[![Frontend](https://img.shields.io/badge/UI-REACT_·_FRAMER_MOTION-131518?style=for-the-badge&logo=react&logoColor=E59A24)](./frontend)
+[![Safety Core](https://img.shields.io/badge/CORE-C%2B%2B17-131518?style=for-the-badge&logo=cplusplus&logoColor=2EB67D)](./cpp_core)
 
-## Repository Layout
+</div>
 
-```text
-rsaas-railtech/
-  cpp_core/
-    CMakeLists.txt               # C++17 build: rsaas_safety, test_invariants, rsaas_cli
-    include/safety_wrapper.hpp   # Constants, enums, SensorFrame / SafetyOutput, SafetyWrapper
-    src/safety_wrapper.cpp       # Deterministic safety wrapper state machine
-    src/cli_runner.cpp           # Zero-dep JSON/CSV lines stdin -> JSON stdout CLI runner
-    tests/test_invariants.cpp    # Unit tests covering all safety invariants
-  bridge/
-    package.json
-    server.js                    # Zero-dep Node HTTP bridge spawning rsaas_cli
-  frontend/
-    index.html
-    package.json
-    tsconfig.json
-    vite.config.ts
-    src/
-      types.ts
-      audioEngine.ts             # Web Audio synthesizer matching exact RSAAS taxonomy
-      scenarios.ts               # 5 one-click SensorFrame scenario generators
-      DualFeedCanvas.tsx         # Optical + LWIR Thermal live simulated HUD
-      App.tsx                    # Operator console UI
-      index.css                  # Dark railway control-room styling
-  start.ps1                      # One-shot Windows launcher (builds if needed, starts bridge + UI)
-  start.sh                       # One-shot Linux/macOS launcher
-  README.md
-```
+---
+
+## Live Console Preview
+
+### Dual-Sensor Corridor Detection (CAM-A Optical + CAM-B LWIR Thermal)
+Multi-sensor confirmation inside the `±2.5 m` danger corridor with `5/5` temporal voting, FogPASS signal ROI (`GREEN 919M`), and active `0 / 500 ms` AI watchdog monitoring:
+
+![RSAAS Dual-Sensor Optical and LWIR Thermal Console](<img width="1422" height="566" alt="image" src="https://github.com/user-attachments/assets/2deeeebe-ea9f-44ce-8095-6dd1e14184e3" />
+)
+
+### Scenario Players & Deterministic Demo Engine
+Built-in scenario runner supporting live C++17 bridge execution locally and an automatic client-side `DEMO ENGINE` fallback on Vercel:
+
+![RSAAS Scenario Players Strip](<img width="1402" height="280" alt="image" src="https://github.com/user-attachments/assets/9969935a-ce0a-4242-b40e-cb41d405b1d9" />
+)
+
+---
+
+## Core Safety Invariants
+
+RSAAS is designed strictly as a **non-vital driver-advisory** system governed by deterministic C++17 wrapper rules rather than raw ML output:
+
+| Invariant | Specification | Fail-Safe Behavior |
+| :--- | :--- | :--- |
+| **Temporal Obstacle Voting** | `3-of-5` frame window inside `±2.5 m` corridor | Suppresses single-frame jitter; confirms persistent hazards (`MULTI_SENSOR` hold) |
+| **Signal Red Fallback** | Asymmetric confidence thresholds + FogPASS ROI | Unconfirmed signals immediately report **`Signal not seen` (Red-equivalent)** |
+| **Speed-Gated Audio** | Dwell `< 1 km/h` for `3 s` | Mutes obstacle audio while stationary; resumes immediately upon movement |
+| **AI Heartbeat Watchdog** | `500 ms` timeout window | Latches independent **P2 Fault**; **Loco Pilot Acknowledge** silences P2 *only* (never mutes active P1 Obstacle / Red) |
+| **Edge-to-Cab Continuity** | Optical `1080p` + LWIR `8–14 µm` | Thermal corridor continuity preserves tracking through headlight bloom and fog |
+
+---
+
+## Interactive Scenarios
+
+1. **`SCN 01` · Clear 160 km/h** — FogPASS cue → human detected at `1000 m` → `3/5` voting → P1 audio alert.
+2. **`SCN 02` · Dense Fog (75 km/h)** — Optical degraded, thermal holding obstacle alert, unconfirmed signal → `"Signal not seen"` Red-equivalent fallback.
+3. **`SCN 03` · Headlight Bloom + 25% Occlusion** — Oncoming headlight glare spikes with occlusion; thermal + corridor continuity keeps alert alive.
+4. **`SCN 04` · 0 km/h Stop & Restart** — Dwells below `1 km/h` for `3 s` → obstacle audio suppressed while logging stays active → instant alert on restart.
+5. **`SCN 05` · Watchdog Trip + Fault Ack** — AI heartbeat freezes `> 500 ms` → independent P2 fault latches → Loco Pilot Ack must **not** mute active P1 obstacle/Red.
+
+---
+
+## Architecture & Tech Stack
+
+- **Deterministic Safety Core (`cpp_core/`):** C++17 state machine implementing temporal voting, speed gating, signal fallback, watchdog latching, and invariant unit tests verified via **GitHub Actions CI**.
+- **Cab Console (`frontend/`):** React, TypeScript, Vite, Tailwind CSS, and **Framer Motion** (`IntroPortal` scroll-to-zoom transition, matte `#0B0C0E` carbon & `#E59A24` signal-amber instrument palette).
+- **Audio Taxonomy:** Browser Web Audio synthesizer matching C++17 alert priorities (`P1 Obstacle`, `P1 Red`, `P2 Fault`, `P3 Yellow`, `P4 D-Yel`, `P5 Green`).
+- **Dual-Mode Execution:** Connects to the local C++17 bridge when running locally (`C++17 LIVE`) and automatically falls back to `frontend/src/demoSafetyEngine.ts` (`DEMO ENGINE`) on static deployments like Vercel.
+
+---
 
 ## Quick Start
 
-### 1. Build & Test the C++17 Core
-
-```bash
-cd cpp_core
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-You can also run `rsaas_cli` directly via JSON-lines or CSV on `stdin`.
-
-### 2. Start the Node Bridge (spawns `rsaas_cli`)
-
-```bash
-node bridge/server.js
-# Listening on http://127.0.0.1:8787
-```
-
-### 3. Start the Operator Console
-
+### Frontend (Vercel / Local Dev)
 ```bash
 cd frontend
 npm install
 npm run dev
-# Open http://localhost:5173
-```
-
-Or on Windows PowerShell, simply run `./start.ps1` from `rsaas-railtech/`.
-
-## Safety Taxonomy & Web Audio Synthesizer
-
-| Priority | Alert | Tone Pattern |
-|---|---|---|
-| **P1** | Obstacle in ±2.5 m corridor | 1800 / 2400 Hz alternating, 4/s |
-| **P1** | Red / `"Signal not seen"` fallback | 800 / 1000 Hz alternating, 2/s |
-| **P2** | System Fault (Watchdog > 500 ms / Dual Blockage) | 500 Hz triple burst every 3 s until acknowledged |
-| **P3** | Yellow Signal | 1000 Hz, 1/s |
-| **P4** | Double Yellow Signal | 1000 Hz double beep every 2 s |
-| **P5** | Green Signal | 600 Hz soft chime once |
-
-## 5 One-Click Scenarios
-
-1. **Clear 160 km/h** — FogPASS cue → human detected at ~1000 m → 3/5 voting → P1 audio alert
-2. **Dense Fog (75 km/h)** — optical degraded (`FOG_DEGRADED`), LWIR thermal holding obstacle alert, unconfirmed signal → `"Signal not seen"` Red-equivalent fallback
-3. **Headlight Bloom + 25% Occlusion** — oncoming optical glare spikes + 25% occlusion; thermal + corridor continuity keeps P1 alert locked
-4. **0 km/h Stop & Restart** — dwells below 1 km/h for 3 s → obstacle audio suppressed while SSD RAID1 logging stays active → instant alert on restart ≥ 1 km/h
-5. **Watchdog Trip + Fault Ack** — AI heartbeat freezes > 500 ms → independent P2 fault latches → Loco Pilot Acknowledge silences P2 only and **never mutes active P1 obstacle/Red alerts**
-
-## Live Fault Injection Toggles
-
-- Block Optical Lens
-- Block Thermal Lens
-- Drop GNSS / FogPASS
-- Inject Headlight Glare
-- Freeze AI Heartbeat (>500 ms)
-- Force 0 km/h
-- Maintenance Test Mode
-- Active End (25.5 Mbps) / Idle End (1 fps) SSD RAID1 Toggle
