@@ -155,5 +155,8 @@ rsaas-railtech/
 
 ## Author
 
-**Jai Ketan Prajapati** — B.Tech Computer Engineering (SVKM's Shri Bhagubhai Mafatlal Polytechnic and College of Engineering, Class of 2028)  
-[GitHub](https://github.com/jaiprajapati059-sketch) · [LinkedIn](https://www.linkedin.com/in/jai-prajapati-1a061132a) · [Portfolio](https://jaiportfolio-one.vercel.app/)
+**Jai Ketan Prajapati** — B.Tech Computer Engineering (SVKM's Shri Bhagubhai Mafatlal Polytechnic and College of Engineering, Class of 2028)
+
+- [GitHub](https://github.com/jaiprajapati059-sketch)
+- [LinkedIn](https://www.linkedin.com/in/jai-prajapati-1a061132a)
+- [Portfolio](https://jaiportfolio-one.vercel.app/)
