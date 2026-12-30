@@ -32,12 +32,13 @@ git rebase --abort 2>$null
 
 ### Dual-Sensor Corridor View (CAM-A Optical + CAM-B LWIR Thermal)
 > Paste your drag-and-dropped GitHub image link here:
-![RSAAS Dual-Sensor Optical and LWIR Thermal Console](<img width="1422" height="566" alt="image" src="https://github.com/user-attachments/assets/57ade2a3-66e8-47f2-b101-df79571694dc" />
+![RSAAS Dual-Sensor Optical and LWIR Thermal Console](<img width="1422" height="566" alt="00bdd33b-ff73-4fa6-921e-dc196a586822" src="https://github.com/user-attachments/assets/1f88cfb6-aef7-4093-841b-7484e46b5c6f" />
+
 )
 
 ### Scenario Players & Demo Engine
 > Paste your drag-and-dropped GitHub image link here:
-![RSAAS Scenario Players Strip](<img width="1402" height="280" alt="image" src="https://github.com/user-attachments/assets/1ff5b4a7-ddc8-449c-af11-f68c042ab90d" />
+![RSAAS Scenario Players Strip](<img width="1402" height="280" alt="4579b640-f47a-4155-bc8b-58e758e04f3b" src="https://github.com/user-attachments/assets/378ed67e-ea0f-4344-b60b-ab2e55efb749" />
 )
 ---
 
