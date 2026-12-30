@@ -1,3 +1,7 @@
+Set-Location "C:\Users\JAI PRAJAPATI\OneDrive\Desktop\projects\RailTech\rsaas-railtech"
+git rebase --abort 2>$null
+
+@'
 <div align="center">
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 104" width="360" height="104" role="img" aria-label="RSAAS Rail Safety Advisory">
@@ -31,8 +35,9 @@
 **RSAAS (Railway Safety Audio Alert System)** is a cab-side decision-support and alerting architecture built for **RailTech** around the CRIS Functional Requirements Specification (FRS) for non-vital driver advisories. In real-world rail operations—especially dense fog, oncoming locomotive headlight bloom, and partial corridor occlusion—raw perception models cannot be trusted without deterministic guardrails.
 
 This repository pairs:
+
 1. **A C++17 Deterministic Safety Core (`cpp_core/`)** that enforces temporal voting, asymmetric signal fallback, speed-gated audio suppression, and hardware-style watchdog latching.
-2. **An ETCS / Alstom-Inspired Cab Console (`frontend/`)** styled in matte carbon (`#0B0C0E`) and signal amber (`#E59A24`), featuring a scroll-driven `IntroPortal`, dual-camera corridor telemetry (`CAM-A` Optical 1080p + `CAM-B` LWIR Thermal `8–14 µm`), fault injection controls, and Web Audio alert synthesis.
+2. **An ETCS / Alstom-Inspired Cab Console (`frontend/`)** styled in matte carbon (`#0B0C0E`) and signal amber (`#E59A24`), featuring a scroll-driven `IntroPortal`, dual-camera corridor telemetry (`CAM-A` Optical 1080p + `CAM-B` LWIR Thermal `8-14 um`), fault injection controls, and Web Audio alert synthesis.
 3. **Zero-Backend Vercel Continuity (`DEMO ENGINE · SIM`)** so judges and reviewers can experience live telemetry, scenario playback, and safety invariants immediately on the deployed URL without a local C++ bridge.
 
 ---
@@ -66,3 +71,71 @@ This repository pairs:
                     v
          GitHub Actions CI
     (ubuntu-latest g++ -std=c++17)
+
+    ## Deterministic Safety Invariants
+
+| Safety Rule | Contract / Threshold | Operational Behavior | Failure / Edge Guarantee |
+| :--- | :--- | :--- | :--- |
+| **Temporal Obstacle Voting** | `3-of-5` detections inside `+/-2.5 m` corridor | Confirms persistent track hazards with multi-sensor hold | Filters single-frame detection flicker |
+| **Signal Red Fallback** | Asymmetric confidence + FogPASS ROI | Unconfirmed aspects map to `Signal not seen` (Red-equivalent) | Prevents optimistic false-clear cues in fog |
+| **Speed-Gated Audio** | Dwell `< 1 km/h` for `3 s` | Suppresses repetitive obstacle audio while stopped | Logging stays active; alerts resume on restart |
+| **AI Watchdog Heartbeat** | `500 ms` timeout window | Latches independent `P2 Fault` state | Flags stalled perception pipelines deterministically |
+| **Non-Muting Fault Ack** | Loco Pilot Acknowledge on `P2` | Clears/silences `P2` fault indication only | **Never** mutes active `P1` obstacle or Red alerts |
+
+---
+
+## Audition Taxonomy & Alert Priority
+
+The browser Web Audio engine mirrors the priority hierarchy of the advisory specification:
+
+| Priority | Code | Trigger Context | Operator Intent |
+| :---: | :--- | :--- | :--- |
+| **P1** | `OBSTACLE` | Confirmed corridor intrusion (`3/5` vote / thermal hold) | Immediate high-urgency hazard awareness |
+| **P1** | `RED` | Unconfirmed or Red-equivalent signal fallback | Strict caution / braking-readiness posture |
+| **P2** | `FAULT` | Watchdog timeout (`> 500 ms`) or sensor degradation | Subsystem fault notice (acknowledgeable independently) |
+| **P3** | `YELLOW` | Caution aspect / transitional corridor cue | Advance speed/route awareness |
+| **P4** | `D-YEL` | Double-yellow / progressive approach cue | Prepared deceleration cue |
+| **P5** | `GREEN` | Confirmed clear aspect & nominal telemetry | Baseline nominal confirmation |
+
+---
+
+## Interactive Hackathon Scenarios
+
+| ID | Scenario | Profile | Primary Invariant Demonstrated |
+| :---: | :--- | :--- | :--- |
+| **SCN 01** | **Clear Cruise** | `160 km/h` | FogPASS cue -> human at `1000 m` -> `3/5` vote -> `P1` alert |
+| **SCN 02** | **Dense Fog** | `75 km/h` | Optical degradation, thermal hold, `"Signal not seen"` fallback |
+| **SCN 03** | **Headlight Bloom + 25% Occlusion** | `110 km/h` | Glare spikes + occlusion -> thermal corridor continuity |
+| **SCN 04** | **0 km/h Stop & Restart** | `0 km/h Gate` | `3 s` dwell mutes obstacle audio -> instant alert on departure |
+| **SCN 05** | **Watchdog Trip + Fault Ack** | `FAULT > 500 ms` | Heartbeat freeze -> `P2` latch -> Ack leaves `P1` unmuted |
+
+---
+
+## Fault Injection Matrix
+
+Use the right-hand Fault Injection rail inside the console to stress-test state transitions live:
+
+* **Block Optical Lens / Block Thermal Lens** — Simulates single-modality blindness and cross-sensor hold behavior.
+* **Drop GNSS / FogPASS** — Tests signal-aspect degradation and fallback handling.
+* **Inject Headlight Glare** — Models oncoming beam bloom across `CAM-A`.
+* **Freeze AI Heartbeat (`> 500 ms`)** — Trips the watchdog and latches a `P2` fault.
+* **Force `0 km/h`** — Exercises stationary audio gating without erasing active corridor state.
+* **Maintenance Test Mode / Cab Active (`25.5M`)** — Verifies operator mode separation.
+
+---
+
+## Repository Structure
+
+```text
+rsaas-railtech/
+├── .github/
+│   └── workflows/
+│       └── cpp-tests.yml          # Automated C++17 invariant verification on ubuntu-latest
+├── cpp_core/                      # Deterministic C++17 safety core & invariant tests
+├── frontend/                      # React + Vite + TypeScript + Framer Motion cab console
+│   ├── src/
+│   │   ├── App.tsx                # Console orchestration, live/demo mode & scenario state
+│   │   ├── demoSafetyEngine.ts    # Client-side simulation fallback for Vercel
+│   │   └── index.css              # Carbon/amber industrial design tokens
+│   └── vercel.json                # SPA rewrite configuration
+└── README.md
