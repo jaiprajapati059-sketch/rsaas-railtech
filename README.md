@@ -1,83 +1,68 @@
 <div align="center">
 
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" width="320" height="96">
-  <rect width="320" height="96" rx="6" fill="#0B0C0E" stroke="#23262B" stroke-width="1.5" />
-  <g transform="translate(20, 18)">
-    <rect x="0" y="0" width="60" height="60" rx="4" fill="#131518" stroke="#E59A24" stroke-width="2" />
-    <circle cx="21" cy="30" r="8" fill="none" stroke="#ECEEF1" stroke-width="2.5" />
-    <circle cx="39" cy="30" r="8" fill="none" stroke="#E59A24" stroke-width="2.5" />
-    <line x1="29" y1="30" x2="31" y2="30" stroke="#ECEEF1" stroke-width="2" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 104" width="360" height="104" role="img" aria-label="RSAAS Rail Safety Advisory">
+  <rect width="360" height="104" rx="8" fill="#0B0C0E" stroke="#252930" stroke-width="1.5" />
+  <g transform="translate(22, 22)">
+    <rect x="0" y="0" width="60" height="60" rx="6" fill="#131518" stroke="#E59A24" stroke-width="2" />
+    <circle cx="21" cy="30" r="8.5" fill="none" stroke="#ECEEF1" stroke-width="2.4" />
+    <circle cx="39" cy="30" r="8.5" fill="none" stroke="#E59A24" stroke-width="2.4" />
+    <line x1="29.5" y1="30" x2="30.5" y2="30" stroke="#ECEEF1" stroke-width="2" />
   </g>
-  <text x="98" y="55" fill="#ECEEF1" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="4">RSAAS</text>
-  <text x="100" y="75" fill="#8B929B" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="2">RAIL SAFETY ADVISORY</text>
+  <text x="102" y="56" fill="#ECEEF1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="5">RSAAS</text>
+  <text x="104" y="79" fill="#9AA2AC" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" letter-spacing="2.2">RAIL SAFETY ADVISORY · C++17</text>
 </svg>
 
-# RSAAS · RailTech
-**Non-Vital Railway Safety Audio Alert System**  
-Optical RGB + LWIR Thermal perception wrapper with a deterministic **C++17 safety core**, **ETCS/Alstom-inspired cab console**, and **zero-backend live simulation fallback**.
+# RSAAS · Railway Safety Audio Alert System
 
-[![Live Demo](https://img.shields.io/badge/LIVE_DEMO-VERCEL-E59A24?style=for-the-badge&logo=vercel&logoColor=0B0C0E)](https://rsaas-railtech.vercel.app)
-[![C++17 CI](https://github.com/jaiprajapati059-sketch/rsaas-railtech/actions/workflows/cpp-tests.yml/badge.svg?style=for-the-badge)](https://github.com/jaiprajapati059-sketch/rsaas-railtech/actions)
-[![Frontend](https://img.shields.io/badge/UI-REACT_·_FRAMER_MOTION-131518?style=for-the-badge&logo=react&logoColor=E59A24)](./frontend)
-[![Safety Core](https://img.shields.io/badge/CORE-C%2B%2B17-131518?style=for-the-badge&logo=cplusplus&logoColor=2EB67D)](./cpp_core)
+**Deterministic, Non-Vital Driver-Advisory Console for High-Speed Rail Operations**  
+*Dual-sensor perception architecture (Optical RGB + LWIR Thermal) backed by a C++17 invariant core, GitHub Actions verification, and a zero-backend browser simulation engine.*
+
+[![Live Deployment](https://img.shields.io/badge/LIVE_CONSOLE-VERCEL-E59A24?style=for-the-badge&logo=vercel&logoColor=0B0C0E)](https://rsaas-railtech.vercel.app)
+[![C++17 CI](https://img.shields.io/badge/SAFETY_CORE-C%2B%2B17_CI-131518?style=for-the-badge&logo=cplusplus&logoColor=2EB67D)](https://github.com/jaiprajapati059-sketch/rsaas-railtech/actions)
+[![Frontend](https://img.shields.io/badge/UI-REACT_·_TYPESCRIPT_·_MOTION-131518?style=for-the-badge&logo=react&logoColor=E59A24)](./frontend)
+[![Scope](https://img.shields.io/badge/COMPLIANCE-NON--VITAL_DRIVER_ADVISORY-1E2229?style=for-the-badge)](#scope--compliance)
 
 </div>
 
 ---
 
-## Live Console Preview
+## Executive Overview
 
-### Dual-Sensor Corridor Detection (CAM-A Optical + CAM-B LWIR Thermal)
-Multi-sensor confirmation inside the `±2.5 m` danger corridor with `5/5` temporal voting, FogPASS signal ROI (`GREEN 919M`), and active `0 / 500 ms` AI watchdog monitoring:
+**RSAAS (Railway Safety Audio Alert System)** is a cab-side decision-support and alerting architecture built for **RailTech** around the CRIS Functional Requirements Specification (FRS) for non-vital driver advisories. In real-world rail operations—especially dense fog, oncoming locomotive headlight bloom, and partial corridor occlusion—raw perception models cannot be trusted without deterministic guardrails.
 
-![RSAAS Dual-Sensor Optical and LWIR Thermal Console](<img width="1422" height="566" alt="image" src="https://github.com/user-attachments/assets/2deeeebe-ea9f-44ce-8095-6dd1e14184e3" />
-)
-
-### Scenario Players & Deterministic Demo Engine
-Built-in scenario runner supporting live C++17 bridge execution locally and an automatic client-side `DEMO ENGINE` fallback on Vercel:
-
-![RSAAS Scenario Players Strip](<img width="1402" height="280" alt="image" src="https://github.com/user-attachments/assets/9969935a-ce0a-4242-b40e-cb41d405b1d9" />
-)
+This repository pairs:
+1. **A C++17 Deterministic Safety Core (`cpp_core/`)** that enforces temporal voting, asymmetric signal fallback, speed-gated audio suppression, and hardware-style watchdog latching.
+2. **An ETCS / Alstom-Inspired Cab Console (`frontend/`)** styled in matte carbon (`#0B0C0E`) and signal amber (`#E59A24`), featuring a scroll-driven `IntroPortal`, dual-camera corridor telemetry (`CAM-A` Optical 1080p + `CAM-B` LWIR Thermal `8–14 µm`), fault injection controls, and Web Audio alert synthesis.
+3. **Zero-Backend Vercel Continuity (`DEMO ENGINE · SIM`)** so judges and reviewers can experience live telemetry, scenario playback, and safety invariants immediately on the deployed URL without a local C++ bridge.
 
 ---
 
-## Core Safety Invariants
+## Scope & Compliance
 
-RSAAS is designed strictly as a **non-vital driver-advisory** system governed by deterministic C++17 wrapper rules rather than raw ML output:
-
-| Invariant | Specification | Fail-Safe Behavior |
-| :--- | :--- | :--- |
-| **Temporal Obstacle Voting** | `3-of-5` frame window inside `±2.5 m` corridor | Suppresses single-frame jitter; confirms persistent hazards (`MULTI_SENSOR` hold) |
-| **Signal Red Fallback** | Asymmetric confidence thresholds + FogPASS ROI | Unconfirmed signals immediately report **`Signal not seen` (Red-equivalent)** |
-| **Speed-Gated Audio** | Dwell `< 1 km/h` for `3 s` | Mutes obstacle audio while stationary; resumes immediately upon movement |
-| **AI Heartbeat Watchdog** | `500 ms` timeout window | Latches independent **P2 Fault**; **Loco Pilot Acknowledge** silences P2 *only* (never mutes active P1 Obstacle / Red) |
-| **Edge-to-Cab Continuity** | Optical `1080p` + LWIR `8–14 µm` | Thermal corridor continuity preserves tracking through headlight bloom and fog |
+* **Explicitly Non-Vital Advisory:** RSAAS **does not** replace signaling interlocking, ATP/Kavach braking authority, or Loco Pilot judgment.
+* **Operational Alignment:** Respects General & Subsidiary Rules (G&SR) fog speed discipline and keeps human-in-the-loop accountability clear.
+* **Fail-Closed / Fail-Safe Separation:** Fault acknowledgment (`P2`) never silently suppresses active hazard advisories (`P1` obstacle or Red-equivalent signal states).
 
 ---
 
-## Interactive Scenarios
+## System Architecture
 
-1. **`SCN 01` · Clear 160 km/h** — FogPASS cue → human detected at `1000 m` → `3/5` voting → P1 audio alert.
-2. **`SCN 02` · Dense Fog (75 km/h)** — Optical degraded, thermal holding obstacle alert, unconfirmed signal → `"Signal not seen"` Red-equivalent fallback.
-3. **`SCN 03` · Headlight Bloom + 25% Occlusion** — Oncoming headlight glare spikes with occlusion; thermal + corridor continuity keeps alert alive.
-4. **`SCN 04` · 0 km/h Stop & Restart** — Dwells below `1 km/h` for `3 s` → obstacle audio suppressed while logging stays active → instant alert on restart.
-5. **`SCN 05` · Watchdog Trip + Fault Ack** — AI heartbeat freezes `> 500 ms` → independent P2 fault latches → Loco Pilot Ack must **not** mute active P1 obstacle/Red.
-
----
-
-## Architecture & Tech Stack
-
-- **Deterministic Safety Core (`cpp_core/`):** C++17 state machine implementing temporal voting, speed gating, signal fallback, watchdog latching, and invariant unit tests verified via **GitHub Actions CI**.
-- **Cab Console (`frontend/`):** React, TypeScript, Vite, Tailwind CSS, and **Framer Motion** (`IntroPortal` scroll-to-zoom transition, matte `#0B0C0E` carbon & `#E59A24` signal-amber instrument palette).
-- **Audio Taxonomy:** Browser Web Audio synthesizer matching C++17 alert priorities (`P1 Obstacle`, `P1 Red`, `P2 Fault`, `P3 Yellow`, `P4 D-Yel`, `P5 Green`).
-- **Dual-Mode Execution:** Connects to the local C++17 bridge when running locally (`C++17 LIVE`) and automatically falls back to `frontend/src/demoSafetyEngine.ts` (`DEMO ENGINE`) on static deployments like Vercel.
-
----
-
-## Quick Start
-
-### Frontend (Vercel / Local Dev)
-```bash
-cd frontend
-npm install
-npm run dev
+```text
++-------------------------------------------------------------------------+
+|                    CAB CONSOLE (React + Vite + Motion)                  |
+|  IntroPortal  |  CAM-A Optical  |  CAM-B LWIR Thermal  |  Web Audio UI  |
++-------------------+-----------------------------------+-----------------+
+                    |                                   |
+        [Local Bridge / Dev]                [Vercel / Zero-Backend]
+                    v                                   v
++-------------------------------+     +-----------------------------------+
+|      C++17 Safety Core        |     |   Browser Demo Safety Engine      |
+|  - 3-of-5 temporal voting     |     |  - Deterministic client loop      |
+|  - Red-equivalent fallback    |     |  - Mirrors C++17 safety rules     |
+|  - 0 km/h speed-gated audio   |     |  - Instant scenario & fault demo  |
+|  - 500 ms watchdog latch      |     |  - Badge: DEMO ENGINE · SIM       |
++-------------------------------+     +-----------------------------------+
+                    |
+                    v
+         GitHub Actions CI
+    (ubuntu-latest g++ -std=c++17)
