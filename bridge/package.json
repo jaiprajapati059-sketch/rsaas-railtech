@@ -1,0 +1,10 @@
+{
+  "name": "rsaas-railtech-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency Node HTTP bridge spawning the compiled C++17 rsaas_cli JSON-lines runner",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

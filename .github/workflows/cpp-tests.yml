@@ -1,0 +1,19 @@
+name: C++17 Safety Invariant Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run C++17 invariant tests
+        run: g++ -std=c++17 -O2 -Wall -Wextra cpp_core/src/safety_wrapper.cpp cpp_core/tests/test_invariants.cpp -Icpp_core/include -o /tmp/test_invariants && /tmp/test_invariants

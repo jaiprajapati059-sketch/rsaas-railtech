@@ -1,0 +1,12 @@
+node_modules/
+dist/
+cpp_core/build/
+*.exe
+*.o
+*.obj
+*.a
+*.pdb
+*.log
+.DS_Store
+.env
+.env.local
